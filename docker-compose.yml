@@ -1,0 +1,20 @@
+name: legal-requests
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: legal_requests
+      POSTGRES_USER: ${LEGAL_DB_USER:-legal_app}
+      POSTGRES_PASSWORD: ${LEGAL_DB_PASSWORD:?Set LEGAL_DB_PASSWORD in .env or use --env-file .env.example}
+    ports:
+      - "127.0.0.1:${LEGAL_POSTGRES_PORT:-55433}:5432"
+    volumes:
+      - legal_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  legal_data:

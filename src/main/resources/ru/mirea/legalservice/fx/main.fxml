@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.MainController" spacing="10" styleClass="page">
+    <Label text="Юридическая служба" styleClass="heading"/>
+    <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <tabs>
+            <Tab text="Обращения">
+                <VBox fx:id="requestContent" spacing="10" styleClass="page">
+                    <FlowPane hgap="8" vgap="8">
+                        <Button text="Добавить" onAction="#addRequest" styleClass="primary"/>
+                        <Button fx:id="editButton" text="Редактировать" onAction="#editRequest"/>
+                        <Button fx:id="deleteButton" text="Удалить" onAction="#deleteRequest"/>
+                        <Button fx:id="assignButton" text="Назначить юриста" onAction="#assignLawyer"/>
+                        <Button fx:id="statusButton" text="Изменить статус / закрыть" onAction="#changeStatus"/>
+                        <Button text="Обновить" onAction="#refresh"/>
+                        <Button text="Экспорт CSV / Excel" onAction="#exportData"/>
+                    </FlowPane>
+                    <TextField fx:id="searchField" promptText="Поиск по теме, описанию, ФИО клиента или юриста"/>
+                    <FlowPane hgap="8" vgap="8">
+                        <Label text="Статус:"/>
+                        <ComboBox fx:id="statusFilter" promptText="Все статусы" prefWidth="185"/>
+                        <Label text="Вид услуги:"/>
+                        <ComboBox fx:id="categoryFilter" promptText="Все виды услуг" prefWidth="245"/>
+                        <CheckBox fx:id="overdueFilter" text="Только просроченные"/>
+                        <Button text="Сбросить фильтры" onAction="#resetFilters"/>
+                    </FlowPane>
+                    <Label text="Сортировка: нажмите заголовок столбца; Shift + нажатие — несколько столбцов."/>
+                    <TableView fx:id="requestTable" VBox.vgrow="ALWAYS" minHeight="180"/>
+                    <Label fx:id="countLabel" text="Показано: 0"/>
+                    <TextArea fx:id="detailsArea" editable="false" wrapText="true" prefRowCount="6" minHeight="110"/>
+                    <Label fx:id="stateLabel" wrapText="true"/>
+                </VBox>
+            </Tab>
+            <Tab text="Клиенты"><fx:include fx:id="clientsView" source="directory.fxml"/></Tab>
+            <Tab text="Юристы"><fx:include fx:id="lawyersView" source="directory.fxml"/></Tab>
+            <Tab text="Статистика"><fx:include fx:id="statisticsView" source="statistics.fxml"/></Tab>
+        </tabs>
+    </TabPane>
+</VBox>

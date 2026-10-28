@@ -22,10 +22,10 @@ public class ClientService {
         this.requestRepository = requestRepository;
     }
 
-    //Бизнес-правило 1: ФИО, телефон и email обязательны и проверяются по формату,
-    //email уникален в пределах системы.
+
+    /** Проверяет и добавляет клиента. */
     public Client create(String fullName, String phone, String email) {
-        String checkedName = Validator.requireText(fullName, "ФИО клиента", 3);
+        String checkedName = Validator.requireText(fullName, "ФИО клиента", 3, 120);
         String checkedPhone = Validator.requirePhone(phone);
         String checkedEmail = Validator.requireEmail(email);
 
@@ -55,7 +55,7 @@ public class ClientService {
         Client client = findById(id);
 
         if (fullName != null) {
-            client.setFullName(Validator.requireText(fullName, "ФИО клиента", 3));
+            client.setFullName(Validator.requireText(fullName, "ФИО клиента", 3, 120));
         }
         if (phone != null) {
             client.setPhone(Validator.requirePhone(phone));
@@ -73,13 +73,18 @@ public class ClientService {
         return client;
     }
 
-    /** Бизнес-правило 2: клиента с незакрытыми обращениями удалять нельзя. */
+    /** Удаляет клиента, если он не связан с обращениями. */
     public void delete(long id) {
         Client client = findById(id);
         int active = requestRepository.countActiveByClient(client.getId());
         if (active > 0) {
             throw new BusinessException(
                     "У клиента есть незакрытые обращения (" + active + "). Сначала закройте их.");
+        }
+        for (var request : requestRepository.findAll()) {
+            if (request.getClientId() == id) {
+                throw new BusinessException("Клиент связан с историей обращений и не может быть удалён");
+            }
         }
         clientRepository.deleteById(client.getId());
     }

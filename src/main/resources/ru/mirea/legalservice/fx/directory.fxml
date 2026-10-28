@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.DirectoryController" fx:id="content" spacing="10" styleClass="page">
+    <FlowPane hgap="8" vgap="8">
+        <Button text="Добавить" onAction="#addPerson" styleClass="primary"/>
+        <Button fx:id="editButton" text="Редактировать" onAction="#editPerson"/>
+        <Button fx:id="deleteButton" text="Удалить" onAction="#deletePerson"/>
+        <Button text="Обновить" onAction="#refresh"/>
+    </FlowPane>
+    <TableView fx:id="personTable" VBox.vgrow="ALWAYS"/>
+    <Label fx:id="stateLabel" text="Откройте вкладку для загрузки данных." wrapText="true"/>
+</VBox>

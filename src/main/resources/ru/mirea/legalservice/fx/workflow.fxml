@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.WorkflowController" spacing="10" prefWidth="540" styleClass="page">
+    <Label fx:id="hintLabel" wrapText="true" maxWidth="510"/>
+    <Label fx:id="lawyerLabel" text="Юрист нужной специализации *"/>
+    <ComboBox fx:id="lawyerBox" maxWidth="Infinity"/>
+    <Label fx:id="statusLabel" text="Новый статус *"/>
+    <ComboBox fx:id="statusBox" maxWidth="Infinity"/>
+    <Label fx:id="resolutionLabel" text="Результат оказания услуги * (минимум 10 символов)"/>
+    <TextArea fx:id="resolutionArea" wrapText="true" prefRowCount="5"/>
+    <Label fx:id="errorLabel" wrapText="true" maxWidth="510" styleClass="error"/>
+</VBox>

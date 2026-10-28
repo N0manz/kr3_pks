@@ -4,55 +4,42 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-/**
- * Единственная точка получения JDBC-соединения.
- * Параметры читаются из classpath-ресурса db.properties, при его отсутствии
- * берутся значения по умолчанию.
- */
+/** Читает настройки JDBC из properties, окружения или параметров JVM. */
 public final class DatabaseManager {
+    private static final Logger LOG = LoggerFactory.getLogger(DatabaseManager.class);
+    private static final Properties SETTINGS = loadSettings();
+    private DatabaseManager() { }
 
-    private static final String DEFAULT_URL = "jdbc:postgresql://localhost:5432/legal_requests";
-    private static final String DEFAULT_USER = "postgres";
-    private static final String DEFAULT_PASSWORD = "postgres";
-
-    private static final String url;
-    private static final String user;
-    private static final String password;
-
-    static {
-        Properties props = new Properties();
-        try (var in = DatabaseManager.class.getResourceAsStream("/db.properties")) {
-            if (in != null) {
-                props.load(in);
-            }
-        } catch (Exception e) {
-            System.err.println("Не удалось прочитать db.properties, используются значения по умолчанию");
+    private static Properties loadSettings() {
+        Properties properties = new Properties();
+        try (var input = DatabaseManager.class.getResourceAsStream("/db.properties")) {
+            if (input != null) properties.load(input);
+        } catch (java.io.IOException error) {
+            throw new IllegalStateException("Не удалось прочитать db.properties", error);
         }
-        url = props.getProperty("db.url", DEFAULT_URL);
-        user = props.getProperty("db.user", DEFAULT_USER);
-        password = props.getProperty("db.password", DEFAULT_PASSWORD);
+        return properties;
     }
 
-    private DatabaseManager() {
+    private static String setting(String key, String environment, String fallback) {
+        return System.getProperty(key, System.getenv().getOrDefault(environment, SETTINGS.getProperty(key, fallback)));
     }
 
-    /**
-     * Соединение отдаётся вызывающему коду и закрывается им же
-     * (try-with-resources в репозитории).
-     */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
+        Properties properties = new Properties();
+        properties.setProperty("user", setting("db.user", "LEGAL_DB_USER", "postgres"));
+        properties.setProperty("password", setting("db.password", "LEGAL_DB_PASSWORD", ""));
+        properties.setProperty("connectTimeout", "5");
+        properties.setProperty("socketTimeout", "15");
+        String url = setting("db.url", "LEGAL_DB_URL", "jdbc:postgresql://localhost:5432/legal_requests");
+        return DriverManager.getConnection(url, properties);
     }
 
-    /** Проверка доступности БД при старте приложения. */
     public static void checkConnection() throws SQLException {
         try (Connection connection = getConnection()) {
-            var meta = connection.getMetaData();
-            System.out.printf("БД: %s %s (%s)%n",
-                    meta.getDatabaseProductName(),
-                    meta.getDatabaseProductVersion(),
-                    url);
+            LOG.info("Подключение к {} установлено", connection.getMetaData().getDatabaseProductName());
         }
     }
 }

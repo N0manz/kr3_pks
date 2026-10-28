@@ -14,10 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Показатели системы. Все агрегаты считаются обычными циклами по коллекциям,
- * без SQL-агрегации — так на защите видно применение Collections Framework.
- */
+/** Показатели системы. Все агрегаты считаются обычными циклами по коллекциям, */
 public class StatisticsService {
 
     private final LegalRequestRepository requestRepository;

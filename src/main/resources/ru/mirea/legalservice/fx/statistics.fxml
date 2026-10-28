@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.StatisticsController" fx:id="content" spacing="10" styleClass="page">
+    <Label text="Статистика юридической службы" styleClass="heading"/>
+    <Button text="Обновить статистику" onAction="#refresh" styleClass="primary"/>
+    <TableView fx:id="statisticsTable" VBox.vgrow="ALWAYS"/>
+    <Label fx:id="stateLabel" wrapText="true"/>
+</VBox>

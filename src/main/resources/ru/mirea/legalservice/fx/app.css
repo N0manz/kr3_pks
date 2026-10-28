@@ -1,0 +1,9 @@
+.root { -fx-font-family: "System"; -fx-font-size: 13px; }
+.page { -fx-padding: 14; -fx-background-color: #f6f7f9; }
+.heading { -fx-font-size: 21px; -fx-font-weight: bold; }
+.button { -fx-padding: 7 12; -fx-cursor: hand; }
+.primary { -fx-background-color: #245b91; -fx-text-fill: white; }
+.table-view { -fx-border-color: #ccd3db; }
+.table-view .column-header { -fx-size: 34; }
+.text-field, .text-area, .combo-box, .date-picker { -fx-border-color: #ccd3db; -fx-border-radius: 3; }
+.error { -fx-text-fill: #ad2525; }

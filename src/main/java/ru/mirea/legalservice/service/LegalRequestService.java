@@ -21,10 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Бизнес-логика обращений. Здесь собраны все проверки предметной области:
- * консольное меню и репозиторий их не дублируют.
- */
+/** Проверяет и выполняет операции с обращениями. */
 public class LegalRequestService {
 
     /** Бизнес-правило: больше пяти дел в работе на одного юриста не назначается. */
@@ -42,13 +39,8 @@ public class LegalRequestService {
         this.lawyerRepository = lawyerRepository;
     }
 
-    // ==================== CRUD ====================
 
-    /**
-     * Правило 1: клиент должен существовать.
-     * Правило 2: тема, описание, вид услуги и приоритет обязательны, стоимость не отрицательна.
-     * Правило 3: срок исполнения не может быть раньше даты регистрации.
-     */
+    /** Создаёт обращение после проверки полей и существования клиента. */
     public LegalRequest create(long clientId, String subject, String description,
                                ServiceCategory category, Priority priority,
                                LocalDate deadline, BigDecimal fee) {
@@ -58,8 +50,8 @@ public class LegalRequestService {
             throw new EntityNotFoundException("Клиент", clientId);
         }
 
-        String checkedSubject = Validator.requireText(subject, "Тема обращения", 5);
-        String checkedDescription = Validator.requireText(description, "Описание ситуации", 10);
+        String checkedSubject = Validator.requireText(subject, "Тема обращения", 5, 200);
+        String checkedDescription = Validator.requireText(description, "Описание ситуации", 10, 10000);
         Validator.requireNotNull(category, "Вид услуги");
         Validator.requireNotNull(priority, "Приоритет");
         BigDecimal checkedFee = Validator.requireNotNegative(fee, "Стоимость услуги");
@@ -88,10 +80,7 @@ public class LegalRequestService {
         return found.get();
     }
 
-    /**
-     * Изменение темы, описания и приоритета. null означает "не менять".
-     * Правило: закрытое или отклонённое обращение не редактируется.
-     */
+    /** Изменение темы, описания и приоритета. null означает "не менять". */
     public LegalRequest update(long id, String subject, String description, Priority priority) {
         LegalRequest request = findById(id);
         if (request.getStatus().isFinal()) {
@@ -100,10 +89,10 @@ public class LegalRequestService {
         }
 
         if (subject != null) {
-            request.setSubject(Validator.requireText(subject, "Тема обращения", 5));
+            request.setSubject(Validator.requireText(subject, "Тема обращения", 5, 200));
         }
         if (description != null) {
-            request.setDescription(Validator.requireText(description, "Описание ситуации", 10));
+            request.setDescription(Validator.requireText(description, "Описание ситуации", 10, 10000));
         }
         if (priority != null) {
             request.setPriority(priority);
@@ -124,13 +113,8 @@ public class LegalRequestService {
         requestRepository.deleteById(request.getId());
     }
 
-    // ==================== Бизнес-операции ====================
 
-    /**
-     * Правило 4: специализация юриста должна совпадать с видом услуги.
-     * Правило 5: у юриста не более MAX_ACTIVE_PER_LAWYER дел в работе.
-     * Назначение переводит обращение в статус ASSIGNED, переход проверяется автоматом статусов.
-     */
+    /** Назначает профильного юриста с учётом лимита дел. */
     public LegalRequest assignLawyer(long requestId, long lawyerId) {
         LegalRequest request = findById(requestId);
 
@@ -147,7 +131,8 @@ public class LegalRequestService {
         }
 
         int active = requestRepository.countActiveByLawyer(lawyerId);
-        if (active >= MAX_ACTIVE_PER_LAWYER) {
+        boolean alreadyAssigned = Long.valueOf(lawyerId).equals(request.getLawyerId());
+        if (!alreadyAssigned && active >= MAX_ACTIVE_PER_LAWYER) {
             throw new BusinessException("У юриста уже " + active
                     + " дел в работе, лимит — " + MAX_ACTIVE_PER_LAWYER);
         }
@@ -163,21 +148,26 @@ public class LegalRequestService {
         return request;
     }
 
-    /**
-     * Правило 6: переходы статусов ограничены автоматом RequestStatus.
-     * Дополнительно: без назначенного юриста обращение нельзя взять в работу.
-     */
+    /** Меняет статус с проверкой разрешённого перехода. */
     public LegalRequest changeStatus(long id, RequestStatus target) {
         LegalRequest request = findById(id);
         Validator.requireNotNull(target, "Новый статус");
         requireTransition(request.getStatus(), target);
 
+        if (target == RequestStatus.ASSIGNED) {
+            throw new BusinessException("Используйте действие «Назначить юриста»: требуется выбрать исполнителя");
+        }
+        if (target == RequestStatus.IN_PROGRESS && request.getLawyerId() != null
+                && request.getStatus() == RequestStatus.ON_HOLD
+                && requestRepository.countActiveByLawyer(request.getLawyerId()) >= MAX_ACTIVE_PER_LAWYER) {
+            throw new BusinessException("У юриста уже 5 активных дел. Возобновление превысит лимит");
+        }
         if (target == RequestStatus.IN_PROGRESS && request.getLawyerId() == null) {
             throw new BusinessException("Нельзя взять обращение в работу без назначенного юриста");
         }
         if (target == RequestStatus.CLOSED) {
             throw new BusinessException(
-                    "Закрытие выполняется отдельным пунктом меню: требуется указать результат");
+                    "Для закрытия требуется указать результат оказания услуги");
         }
 
         request.setStatus(target);
@@ -185,15 +175,12 @@ public class LegalRequestService {
         return request;
     }
 
-    /**
-     * Правило 7: закрыть обращение можно только из статуса "В работе"
-     * и только с непустым описанием результата. Дата закрытия проставляется системой.
-     */
+    /** Закрывает обращение с обязательным описанием результата. */
     public LegalRequest close(long id, String resolution) {
         LegalRequest request = findById(id);
         requireTransition(request.getStatus(), RequestStatus.CLOSED);
 
-        String checkedResolution = Validator.requireText(resolution, "Результат оказания услуги", 10);
+        String checkedResolution = Validator.requireText(resolution, "Результат оказания услуги", 10, 10000);
 
         request.setStatus(RequestStatus.CLOSED);
         request.setResolution(checkedResolution);
@@ -229,7 +216,6 @@ public class LegalRequestService {
         return builder.toString();
     }
 
-    // ==================== Поиск ====================
 
     public List<LegalRequest> searchByClient(String query) {
         String checked = Validator.requireText(query, "Строка поиска", 2);
@@ -246,7 +232,6 @@ public class LegalRequestService {
         return requestRepository.searchByLawyerName(checked);
     }
 
-    // ==================== Фильтрация ====================
 
     public List<LegalRequest> filterByStatus(RequestStatus status) {
         Validator.requireNotNull(status, "Статус");
@@ -287,7 +272,6 @@ public class LegalRequestService {
         return overdue;
     }
 
-    // ==================== Сортировка ====================
 
     public List<LegalRequest> sortedBy(SortField field) {
         List<LegalRequest> requests = new ArrayList<>(requestRepository.findAll());
@@ -301,9 +285,9 @@ public class LegalRequestService {
 
         switch (field) {
             case CREATED_AT -> requests.sort(byCreated);
-            case PRIORITY -> requests.sort(byPriority.reversed());   // сначала срочные
-            case DEADLINE -> requests.sort(byDeadline);              // ближайший срок сверху
-            case FEE -> requests.sort(byFee.reversed());             // дорогие услуги сверху
+            case PRIORITY -> requests.sort(byPriority.reversed());
+            case DEADLINE -> requests.sort(byDeadline);
+            case FEE -> requests.sort(byFee.reversed());
         }
         return requests;
     }

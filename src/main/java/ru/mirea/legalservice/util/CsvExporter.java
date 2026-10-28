@@ -66,12 +66,12 @@ public class CsvExporter implements Exporter {
         return row.toString();
     }
 
-    /** Разделитель внутри значения ломает структуру файла, поэтому заменяется. */
+    /** Кавычки сохраняют разделители и переносы строк внутри значения. */
     private String escape(String value) {
         if (value == null) {
             return "";
         }
-        return value.replace(SEPARATOR, ",").replace("\n", " ");
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     private String text(Object value) {

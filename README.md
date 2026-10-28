@@ -1,176 +1,108 @@
-# Система учёта обращений клиентов по юридическим услугам
+# Учёт обращений по юридическим услугам
 
-Консольная информационная система на Java 21 + JDBC + PostgreSQL.
-Контрольная работа 1 по дисциплине «Программирование корпоративных систем».
+Java 21, JavaFX 21, FXML, Maven, JDBC и PostgreSQL. Приложение КР №2 продолжает модель, сервисы и базу КР №1. Интерфейс содержит обращения, клиентов, юристов и статистику.
 
-## Требования
+## Запуск с существующей базой КР №1
 
-- JDK 21
-- Maven 3.8+
-- PostgreSQL 14+ (или MySQL 8 — см. комментарии в `pom.xml` и `schema.sql`)
+1. Установить JDK 21 и Maven 3.9+, выбрать JDK 21 для Maven в IDE или через `JAVA_HOME`.
+2. Проверить `src/main/resources/db.properties`: `db.url`, `db.user`, `db.password` должны указывать на вашу базу КР №1.
+3. Выполнить из корня:
 
-## Запуск
-
-1. Создать базу и накатить схему с тестовыми данными:
-
-```bash
-createdb -U postgres legal_requests
-psql -U postgres -d legal_requests -f schema.sql
+```sh
+mvn test
+mvn javafx:run
 ```
 
-2. Проверить параметры подключения в `src/main/resources/db.properties`:
+Настройки также задаются переменными `LEGAL_DB_URL`, `LEGAL_DB_USER`, `LEGAL_DB_PASSWORD`. Приоритет: параметры JVM `db.*` → переменные окружения → `db.properties`. Файл `.env` Java самостоятельно не читает. Пароли в Java-классах отсутствуют.
+
+Если БД недоступна, окно откроется с понятной ошибкой. Исправьте подключение и нажмите «Обновить».
+
+## Отдельная учебная база через Docker
+
+Docker Desktop должен быть запущен. Следующая команда создаёт отдельную базу на порту **55433**, не меняя существующую базу КР №1:
+
+```sh
+docker compose --env-file .env.example up -d --wait
+docker compose --env-file .env.example ps
+```
+
+На пустом Docker volume автоматически выполняется `schema.sql`: 6 клиентов, 6 юристов, 13 обращений. Скрипт содержит `DROP TABLE`; вручную запускайте его только для базы, данные которой можно пересоздать. При повторном запуске контейнера инициализация не повторяется.
+
+Для подключения приложения к этой базе установите в `db.properties`:
 
 ```properties
-db.url=jdbc:postgresql://localhost:5432/legal_requests
-db.user=postgres
-db.password=postgres
+db.url=jdbc:postgresql://localhost:55433/legal_requests
+db.user=legal_app
+db.password=legal_local_password
 ```
 
-3. Собрать и запустить:
+Либо Linux/macOS без изменения файла:
 
-```bash
+```sh
+LEGAL_DB_URL=jdbc:postgresql://localhost:55433/legal_requests \
+LEGAL_DB_USER=legal_app LEGAL_DB_PASSWORD=legal_local_password mvn javafx:run
+```
+
+PowerShell:
+
+```powershell
+$env:LEGAL_DB_URL = 'jdbc:postgresql://localhost:55433/legal_requests'
+$env:LEGAL_DB_USER = 'legal_app'
+$env:LEGAL_DB_PASSWORD = 'legal_local_password'
+mvn javafx:run
+```
+
+Остановка с сохранением данных:
+
+```sh
+docker compose --env-file .env.example down
+```
+
+Не добавляйте `-v`, если данные нужно сохранить. `.env.example` содержит локальные учебные реквизиты; для своих используйте `.env` и передавайте его через `--env-file .env`.
+
+## Сборка и проверки
+
+```sh
 mvn clean package
 java -jar target/legal-requests.jar
 ```
 
-Либо без сборки jar: `mvn -q exec:java`
+JAR с JavaFX собирается для ОС и архитектуры, на которой выполнена сборка. Для другой платформы соберите проект там заново. Основной способ запуска — `mvn javafx:run`.
 
-**Windows.** Перед запуском в cmd выполнить `chcp 65001`, иначе кириллица в консоли
-выводится вопросительными знаками. В IntelliJ IDEA то же лечится ключом
-`-Dfile.encoding=UTF-8` в конфигурации запуска.
+`mvn test` проверяет бизнес-правила, поиск, фильтры, валидацию и экспорт. Проверки с реальной PostgreSQL включаются отдельно: `mvn -Dlegal.db.tests=true test`. Они создают временную схему `legal_test_*` и удаляют её после проверки; пользователь БД должен иметь право `CREATE SCHEMA`. Параметры подключения задаются как при запуске приложения.
 
-## Структура проекта
+При доступном графическом рабочем столе: `mvn -Dlegal.fx.tests=true test` дополнительно проверяет FXML и загрузку таблицы из БД. Обе проверки можно включить вместе.
 
-```
-src/main/java/ru/mirea/legalservice/
-├── Main.java                  Console UI: меню, ввод, обработка ошибок
-├── model/                     предметная модель
-│   ├── Person.java            абстрактный предок (полиморфизм)
-│   ├── Client.java            клиент
-│   ├── Lawyer.java            юрист
-│   ├── LegalRequest.java      обращение — основная сущность
-│   ├── RequestStatus.java     enum + автомат допустимых переходов
-│   ├── ServiceCategory.java   enum видов услуг + нормативные сроки
-│   └── Priority.java          enum приоритетов
-├── repository/                слой доступа к данным, весь SQL здесь
-│   ├── CrudRepository.java    интерфейс
-│   ├── ClientRepository.java
-│   ├── LawyerRepository.java
-│   └── LegalRequestRepository.java
-├── service/                   бизнес-логика и проверки
-│   ├── ClientService.java
-│   ├── LawyerService.java
-│   ├── LegalRequestService.java
-│   ├── StatisticsService.java
-│   └── SortField.java
-├── exception/                 собственные исключения
-│   ├── AppException.java      общий предок
-│   ├── ValidationException.java
-│   ├── BusinessException.java
-│   ├── EntityNotFoundException.java
-│   └── DatabaseException.java
-└── util/
-    ├── DatabaseManager.java   подключение JDBC
-    ├── Validator.java         проверки формата
-    ├── TablePrinter.java      вывод коллекций таблицами
-    ├── DatabaseViewer.java    структура БД через DatabaseMetaData
-    ├── Exporter.java          интерфейс выгрузки
-    ├── ExcelExporter.java     .xlsx через Apache POI
-    └── CsvExporter.java       .csv
+Старый консольный режим КР №1 сохранён: `mvn -Dmain.class=ru.mirea.legalservice.Main exec:java`.
+
+## Готовый пример из context.md
+
+В приложенном архиве `.env` расположен внутри `backend`, поэтому используются команды:
+
+```sh
+cd example/student-hub-suite-rebuilt
+docker compose --env-file backend/.env -f backend/docker-compose.yml up -d --wait db backend
+docker compose --env-file backend/.env -f backend/docker-compose.yml ps
+curl http://localhost:8080/actuator/health
 ```
 
-Поток вызовов: `Console UI -> Service -> Repository -> PostgreSQL`.
-SQL-запросов в `Main` нет, проверок предметной области в репозиториях нет.
+Откройте `http://localhost:8080/`, затем запустите пример:
 
-## Схема базы данных
-
-```mermaid
-erDiagram
-    CLIENTS ||--o{ LEGAL_REQUESTS : "подаёт"
-    LAWYERS ||--o{ LEGAL_REQUESTS : "исполняет"
-
-    CLIENTS {
-        bigserial id PK
-        varchar   full_name
-        varchar   phone
-        varchar   email UK
-        date      registered_at
-    }
-    LAWYERS {
-        bigserial id PK
-        varchar   full_name
-        varchar   phone
-        varchar   specialization
-        varchar   license_number UK
-    }
-    LEGAL_REQUESTS {
-        bigserial id PK
-        bigint    client_id FK
-        bigint    lawyer_id FK "NULL до назначения"
-        varchar   subject
-        text      description
-        varchar   category
-        varchar   priority
-        varchar   status
-        date      created_at
-        date      deadline
-        date      closed_at
-        text      resolution
-        numeric   fee
-    }
+```sh
+cd javafx-client
+mvn javafx:run
 ```
 
-`legal_requests.client_id -> clients.id` — `ON DELETE RESTRICT`.
-`legal_requests.lawyer_id -> lawyers.id` — `ON DELETE SET NULL`.
+Исправлен проброс PostgreSQL в примере: `55432:5432`; backend использует `db:5432`. Собственное приложение подключается к PostgreSQL напрямую через JDBC. Spring и REST для его работы не требуются. Android для КР №2 запускать не нужно.
 
-## Бизнес-правила
+Остановка примера из его корня:
 
-| № | Правило | Где реализовано |
-|---|---------|-----------------|
-| 1 | Обращение нельзя завести на несуществующего клиента | `LegalRequestService.create` |
-| 2 | Тема, описание, вид услуги и приоритет обязательны; стоимость не отрицательна | `Validator` + `LegalRequestService.create` |
-| 3 | Срок исполнения не может быть раньше даты регистрации | `LegalRequestService.create`, `CHECK ck_requests_deadline` |
-| 4 | Специализация юриста должна совпадать с видом услуги | `LegalRequestService.assignLawyer` |
-| 5 | У юриста не более 5 дел в статусах «Назначено» и «В работе» | `LegalRequestService.assignLawyer` + `countActiveByLawyer` |
-| 6 | Разрешены только переходы статусов, заданные автоматом; из «Закрыто» и «Отклонено» переходов нет | `RequestStatus.canTransitionTo` |
-| 7 | Закрыть обращение можно только из статуса «В работе» и только с описанием результата | `LegalRequestService.close`, `CHECK ck_requests_closed_fields` |
-| 8 | Клиента с незакрытыми обращениями удалить нельзя | `ClientService.delete` + `FK ON DELETE RESTRICT` |
-| 9 | Email клиента уникален и проверяется по формату | `ClientService.create`, `UNIQUE uq_clients_email` |
-| 10 | Удалить можно только обращение в статусе «Новое» | `LegalRequestService.delete` |
+```sh
+docker compose --env-file backend/.env -f backend/docker-compose.yml down
+```
 
-Правила продублированы ограничениями БД там, где это возможно: приложение даёт понятное
-сообщение, база гарантирует целостность даже при правке данных мимо приложения.
+## Шпаргалки
 
-## Соответствие требованиям задания
-
-| Требование | Реализация |
-|------------|-----------|
-| Интерактивное меню, возврат в меню после операции | `Main.mainMenu` и подменю, бесконечные циклы `while (true)` |
-| Две связанные сущности | `clients` / `lawyers` — `legal_requests` |
-| CRUD основной сущности | пункты 1–8 меню «Обращения» |
-| Поиск (минимум 2) | по клиенту, по тексту обращения, по ФИО юриста |
-| Фильтрация (минимум 2) | по статусу, по виду услуги, по юристу, по периоду, просроченные |
-| Сортировка (минимум 2) | по дате, приоритету, сроку, стоимости — `LegalRequestService.sortedBy` |
-| Статистика (минимум 5 показателей) | 12 показателей + разрез по видам услуг, `StatisticsService` |
-| Экспорт | `.xlsx` через POI, дополнительно `.csv` |
-| enum | `RequestStatus`, `ServiceCategory`, `Priority`, `SortField` |
-| Интерфейсы | `CrudRepository<T, ID>`, `Exporter` |
-| Полиморфизм | `Person` -> `Client` / `Lawyer`; `Exporter` -> `ExcelExporter` / `CsvExporter` |
-| Коллекции | `List`, `ArrayList`, `Map`, `LinkedHashMap`, `EnumMap`, `Comparator` |
-| Собственные исключения | пакет `exception`, общий предок `AppException` |
-| Обработка некорректного ввода | методы `readInt`, `readLong`, `readMoney`, `readDate`, `readEnum` в `Main` |
-| JDBC | `Connection`, `PreparedStatement`, `ResultSet`, try-with-resources, только параметризованные запросы |
-| Ограничения БД | `PRIMARY KEY`, `FOREIGN KEY`, `NOT NULL`, `UNIQUE`, `CHECK` в `schema.sql` |
-| Тестовые данные | 6 клиентов, 6 юристов, 13 обращений, 6 статусов, есть просроченные |
-
-## Что показать на защите
-
-- `Main.run(String, Runnable)` — единая точка перехвата: программа не падает ни на
-  ошибке ввода, ни на нарушении бизнес-правила, ни на ошибке SQL.
-- `RequestStatus.allowedTransitions()` — автомат статусов живёт в модели, а не в меню.
-- `LegalRequestRepository.selectWithParams` — все значения подставляются через
-  `PreparedStatement`, конкатенации пользовательского ввода в SQL нет.
-- `Exporter exporter = new ExcelExporter();` в `Main.exportMenu` — переменная объявлена
-  типом интерфейса, реализация подставляется полиморфно.
-- Отличие `Statement` от `PreparedStatement`: предкомпиляция плана и экранирование
-  параметров, из-за чего SQL-инъекция через `PreparedStatement` невозможна.
+- [Что реализовано и где находится код](docs/IMPLEMENTATION_CHEATSHEET.md)
+- [Ответы по всем темам защиты](docs/DEFENSE_CHEATSHEET.md)
+- [Результаты проверки](docs/VERIFICATION.md)

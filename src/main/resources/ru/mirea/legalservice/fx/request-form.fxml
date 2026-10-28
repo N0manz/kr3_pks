@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.RequestFormController" spacing="10" prefWidth="580" styleClass="page">
+    <Label text="Данные обращения" styleClass="heading"/>
+    <GridPane hgap="12" vgap="10">
+        <columnConstraints><ColumnConstraints minWidth="140"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+        <Label text="Клиент *" GridPane.rowIndex="0"/>
+        <ComboBox fx:id="clientBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <Label text="Вид услуги *" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="categoryBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label text="Тема * (5–200)" GridPane.rowIndex="2"/>
+        <TextField fx:id="subjectField" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+        <Label text="Описание * (от 10)" GridPane.rowIndex="3"/>
+        <TextArea fx:id="descriptionArea" wrapText="true" prefRowCount="5" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+        <Label text="Приоритет *" GridPane.rowIndex="4"/>
+        <ComboBox fx:id="priorityBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+        <Label text="Срок исполнения" GridPane.rowIndex="5"/>
+        <DatePicker fx:id="deadlinePicker" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+        <Label text="Стоимость, руб. *" GridPane.rowIndex="6"/>
+        <TextField fx:id="feeField" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+    </GridPane>
+    <Label text="* Обязательные поля. Срок можно оставить пустым."/>
+    <Label fx:id="hintLabel" wrapText="true" maxWidth="550"/>
+    <Label fx:id="errorLabel" wrapText="true" maxWidth="550" styleClass="error"/>
+</VBox>

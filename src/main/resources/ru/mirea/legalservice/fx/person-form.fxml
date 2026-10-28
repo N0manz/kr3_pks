@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.legalservice.fx.controller.PersonFormController" spacing="10" prefWidth="500" styleClass="page">
+    <Label text="Данные участника" styleClass="heading"/>
+    <GridPane hgap="12" vgap="10">
+        <columnConstraints><ColumnConstraints minWidth="140"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+        <Label text="ФИО * (3–120)" GridPane.rowIndex="0"/>
+        <TextField fx:id="nameField" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+        <Label text="Телефон *" GridPane.rowIndex="1"/>
+        <TextField fx:id="phoneField" promptText="+7 (900) 123-45-67" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label fx:id="extraLabel" GridPane.rowIndex="2"/>
+        <TextField fx:id="extraField" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+        <Label fx:id="categoryLabel" text="Специализация *" GridPane.rowIndex="3"/>
+        <ComboBox fx:id="categoryBox" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+    </GridPane>
+    <Label text="* Обязательные поля. Email и удостоверение должны быть уникальны." wrapText="true"/>
+    <Label fx:id="errorLabel" wrapText="true" maxWidth="470" styleClass="error"/>
+</VBox>
