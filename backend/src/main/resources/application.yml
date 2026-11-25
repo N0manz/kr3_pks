@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: legal-crm
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:55434/legal_crm}
+    username: ${SPRING_DATASOURCE_USERNAME:legal_crm_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:change_me}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        default_batch_fetch_size: 100
+        format_sql: false
+  flyway:
+    enabled: true
+    # На существующей базе КР №1 (таблицы есть, истории Flyway нет) V1 считается выполненной
+    baseline-on-migrate: true
+    baseline-version: 1
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  web:
+    # Сообщения Bean Validation на русском независимо от Accept-Language
+    locale: ru_RU
+    locale-resolver: fixed
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    persist-authorization: false
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  zone: ${APP_ZONE:Europe/Moscow}
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64}
+    issuer: ${JWT_ISSUER:legal-crm}
+    access-minutes: ${ACCESS_TOKEN_MINUTES:15}
+    refresh-days: ${REFRESH_TOKEN_DAYS:14}
+  bootstrap:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    name: ${BOOTSTRAP_ADMIN_NAME:Администратор системы}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080,http://localhost:5173}
+  cookie-secure: ${COOKIE_SECURE:false}
+  permanent-delete-enabled: ${PERMANENT_DELETE_ENABLED:true}
+  import-limits:
+    max-rows: 5000
+  login:
+    max-failures: 5
+    lock-minutes: 5
